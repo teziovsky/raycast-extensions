@@ -1,13 +1,7 @@
 import * as assert from "node:assert";
 import { beforeEach, describe, it } from "node:test";
 
-import {
-  applyTagsToNotes,
-  extractTagsFromNotes,
-  extractTagsFromText,
-  formatTags,
-  parseTags,
-} from "../src/helpers";
+import { applyTagsToNotes, extractTagsFromNotes, extractTagsFromText, formatTags, parseTags } from "../src/helpers";
 import { parseAIResponse, resolveQuickAddReminder } from "../src/quick-add-reminder-parser";
 import createReminderTool from "../src/tools/create-reminder";
 import updateReminderTool from "../src/tools/update-reminder";
@@ -58,7 +52,10 @@ describe("Tag Helpers", () => {
     assert.strictEqual(applyTagsToNotes(undefined, "work"), "#work");
     assert.strictEqual(applyTagsToNotes("", "work"), "#work");
     assert.strictEqual(applyTagsToNotes("Important task", ["work", "urgent"]), "Important task\n\n#work #urgent");
-    assert.strictEqual(applyTagsToNotes("Important task\n\n#old", ["work", "urgent"]), "Important task\n\n#work #urgent");
+    assert.strictEqual(
+      applyTagsToNotes("Important task\n\n#old", ["work", "urgent"]),
+      "Important task\n\n#work #urgent",
+    );
     assert.strictEqual(applyTagsToNotes("Important task\n\n#old", ""), "Important task");
     assert.strictEqual(applyTagsToNotes("#old", ""), undefined);
     assert.strictEqual(applyTagsToNotes("Existing notes", undefined), "Existing notes");
@@ -298,11 +295,7 @@ describe("Quick Add Natural Language Resolution with Tags", () => {
     assert.strictEqual(res1.title, "Buy milk");
     assert.strictEqual(res1.listId, "work-id");
 
-    const res2 = resolveQuickAddReminder(
-      { title: "Buy milk #Work, and bread" },
-      "Buy milk #Work, and bread",
-      lists,
-    );
+    const res2 = resolveQuickAddReminder({ title: "Buy milk #Work, and bread" }, "Buy milk #Work, and bread", lists);
     assert.strictEqual(res2.title, "Buy milk, and bread");
     assert.strictEqual(res2.listId, "work-id");
 
@@ -441,6 +434,66 @@ describe("Quick Add Natural Language Resolution with Tags", () => {
     const parsed = parseAIResponse(aiInvalid);
     assert.strictEqual(parsed.recurrence, undefined);
   });
+
+  it("extracts natural-language recurrence and due date in Quick Add when AI is skipped or omits recurrence", () => {
+    const fixedNow = new Date(2026, 8, 24, 23, 0, 0);
+    const resolvedDaily = resolveQuickAddReminder(
+      { title: "every day testing 9am" },
+      "every day testing 9am",
+      [{ id: "list-1", title: "Personal" }],
+      fixedNow,
+    );
+    assert.strictEqual(resolvedDaily.title, "testing");
+    assert.deepStrictEqual(resolvedDaily.recurrence, { frequency: "daily", interval: 1 });
+    assert.ok(resolvedDaily.dueDate?.includes("T"));
+
+    const resolvedEveryday = resolveQuickAddReminder(
+      { title: "everyday testing 9am" },
+      "everyday testing 9am",
+      [{ id: "list-1", title: "Personal" }],
+      fixedNow,
+    );
+    assert.strictEqual(resolvedEveryday.title, "testing");
+    assert.deepStrictEqual(resolvedEveryday.recurrence, { frequency: "daily", interval: 1 });
+    assert.ok(resolvedEveryday.dueDate?.includes("T"));
+
+    const resolvedAiMissingRecurrence = resolveQuickAddReminder(
+      { title: "testing every day", dueDate: "2026-09-25T09:00:00.000Z" },
+      "testing every day 9am",
+      [{ id: "list-1", title: "Personal" }],
+      fixedNow,
+    );
+    assert.strictEqual(resolvedAiMissingRecurrence.title, "testing");
+    assert.strictEqual(resolvedAiMissingRecurrence.dueDate, "2026-09-25T09:00:00.000Z");
+    assert.deepStrictEqual(resolvedAiMissingRecurrence.recurrence, { frequency: "daily", interval: 1 });
+  });
+
+  it("does not trigger recurrence from list names or hashtags", () => {
+    const fixedNow = new Date(2026, 8, 24, 12, 0, 0);
+    const resolvedList = resolveQuickAddReminder(
+      { title: "Buy milk #Daily" },
+      "Buy milk #Daily",
+      [
+        { id: "list-1", title: "Personal" },
+        { id: "list-daily", title: "Daily" },
+      ],
+      fixedNow,
+    );
+    assert.strictEqual(resolvedList.title, "Buy milk");
+    assert.strictEqual(resolvedList.listId, "list-daily");
+    assert.strictEqual(resolvedList.dueDate, undefined);
+    assert.strictEqual(resolvedList.recurrence, undefined);
+
+    const resolvedTag = resolveQuickAddReminder(
+      { title: "Buy milk #daily" },
+      "Buy milk #daily",
+      [{ id: "list-1", title: "Personal" }],
+      fixedNow,
+    );
+    assert.strictEqual(resolvedTag.title, "Buy milk");
+    assert.deepStrictEqual(resolvedTag.tags, ["daily"]);
+    assert.strictEqual(resolvedTag.recurrence, undefined);
+  });
 });
 
 describe("Reminder List Item Tag Display", () => {
@@ -485,5 +538,3 @@ describe("Reminder List Item Tag Display", () => {
     ]);
   });
 });
-
-

@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "linak-desk-controller",
   "title": "Linak Desk Controller",
-  "description": "Control the height of standing desks manufactured by Linak, for example the Ikea Idasen desk, over Bluetooth.",
+  "description": "Control a Linak standing desk like the IKEA IDÅSEN over Bluetooth: stand up, sit down or move it to a custom height from your Mac.",
   "icon": "icon.png",
   "author": "samuelkraft",
   "categories": [
@@ -45,7 +45,7 @@
     },
     {
       "name": "uuid",
-      "description": "Optional. Leave empty to find your desk automatically, or use the Select Desk command to pick one.",
+      "description": "Optional. Leave empty to find your desk automatically. Select Desk overrides this.",
       "type": "textfield",
       "required": false,
       "title": "Desk identifier",

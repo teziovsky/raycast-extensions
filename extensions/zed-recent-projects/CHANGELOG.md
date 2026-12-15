@@ -1,5 +1,21 @@
 # Zed Recent Projects Changelog
 
+## [Zed Nightly Build] - 2026-12-14
+
+- Add Zed Nightly to the Build preference, so recent projects can be searched and opened in Zed Nightly.
+
+## [Fix Open with Zed for Paths with Spaces] - 2026-11-18
+
+- Fix Open with Zed doing nothing on macOS when the selected Finder item's path contains a space. The path is no longer URL-encoded before it is handed to Zed.
+
+## [Open WSL Projects That Use the Default User] - 2026-10-13
+
+- Fix WSL projects opened with the distribution's default user showing as "SSH: null" and failing to open. They are now recognised as WSL projects and opened with `--wsl <distro>` ([#25742](https://github.com/raycast/extensions/issues/25742))
+
+## [Dismiss Raycast During Project Launch] - 2026-10-05
+
+- Fix Search Recent Projects making Raycast appear unresponsive while waiting for Zed to launch. Raycast now dismisses immediately after selection, matching the Visual Studio Code extension's behavior.
+
 ## [Open in New Window Preference] - 2026-09-25
 
 - Add an "Open in New Window" preference to the "Open with Zed" and "Search Recent Projects" commands that opens items in a new Zed window.
